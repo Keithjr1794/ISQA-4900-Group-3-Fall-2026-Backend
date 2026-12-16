@@ -87,7 +87,7 @@ class SavedRestaurant(models.Model):
         choices=STATUS_CHOICES,
         default='want_to_visit'
     )
-    private_note = models.TextField(blank=True)
+    private_note = models.TextField(blank=True, default='')
 
     class Meta:
         constraints = [
