@@ -4,16 +4,18 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     CategoryViewSet,
+    RegisterView,
     RestaurantViewSet,
     ReviewViewSet,
     SavedRestaurantViewSet,
-    RegisterView,
+    admin_dashboard,
+    admin_user_status,
+    admin_users,
     current_user,
     admin_dashboard,
 )
 
 router = DefaultRouter()
-
 router.register(r'categories', CategoryViewSet)
 router.register(r'restaurants', RestaurantViewSet)
 router.register(r'reviews', ReviewViewSet)
@@ -24,15 +26,14 @@ router.register(
 )
 
 urlpatterns = [
+    path('register/', RegisterView.as_view(), name='register'),
+    path('me/', current_user, name='current-user'),
+    path('admin/dashboard/', admin_dashboard, name='admin-dashboard'),
+    path('admin/users/', admin_users, name='admin-users'),
     path(
-        'register/',
-        RegisterView.as_view(),
-        name='register',
-    ),
-    path(
-        'me/',
-        current_user,
-        name='current-user',
+        'admin/users/<int:user_id>/status/',
+        admin_user_status,
+        name='admin-user-status',
     ),
     path(
         'admin/dashboard/',
