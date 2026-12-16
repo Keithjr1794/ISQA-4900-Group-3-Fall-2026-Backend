@@ -69,6 +69,7 @@ class RestaurantViewSet(viewsets.ModelViewSet):
     filter_backends = [
         DjangoFilterBackend,
         filters.SearchFilter,
+        filter.OrderingFilter,
     ]
 
     filterset_fields = ['category']
