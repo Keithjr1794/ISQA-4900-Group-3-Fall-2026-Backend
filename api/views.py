@@ -46,9 +46,10 @@ class RestaurantViewSet(viewsets.ModelViewSet):
         IsOwnerOrReadOnly,
     ]
 
-    filter_backends = [
-        DjangoFilterBackend,
-        filters.SearchFilter,
+       filter_backends = [
+           DjangoFilterBackend,
+           filters.SearchFilter,
+           filters.OrderingFilter,
     ]
 
     filterset_fields = ['category']
