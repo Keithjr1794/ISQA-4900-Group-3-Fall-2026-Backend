@@ -1,5 +1,7 @@
 
 from django.contrib.auth.models import User
+from django.db.models import Avg, Count, Value, FloatField
+from django.db.models.functions import Coalesce
 from django_filters.rest_framework import DjangoFilterBackend
 
 from rest_framework import viewsets, filters, generics
@@ -44,7 +46,19 @@ class CategoryViewSet(viewsets.ModelViewSet):
 # -----------------------------
 
 class RestaurantViewSet(viewsets.ModelViewSet):
-    queryset = Restaurant.objects.select_related('category').all()
+    queryset = (
+        Restaurant.objects
+        .select_related('category')
+        .annotate(
+            average_rating=Coalesce(
+                Avg('reviews__rating'),
+                Value(0.0),
+                output_field=FloatField(),
+            ),
+            review_count=Count('reviews'),
+        )
+    )
+
     serializer_class = RestaurantSerializer
 
     permission_classes = [
@@ -59,6 +73,15 @@ class RestaurantViewSet(viewsets.ModelViewSet):
 
     filterset_fields = ['category']
     search_fields = ['name', 'city', 'state', 'description']
+
+    ordering_fields = [
+        'average_rating',
+        'review_count',
+        'name',
+        'id',
+    ]
+
+    ordering = ['name', 'id']
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -201,15 +224,8 @@ class RegisterView(generics.CreateAPIView):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAdminUser])
 def admin_dashboard(request):
-
-    if not request.user.is_staff:
-        return Response(
-            {'detail': 'Admin access required.'},
-            status=403
-        )
-
     return Response({
         'total_restaurants': Restaurant.objects.count(),
         'total_categories': Category.objects.count(),
