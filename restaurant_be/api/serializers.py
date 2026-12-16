@@ -130,7 +130,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
         return attrs
 
-      @transaction.atomic
+    @transaction.atomic
     def create(self, validated_data):
         validated_data.pop('password2', None)
         display_name = validated_data.pop('display_name', '')
