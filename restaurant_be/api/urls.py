@@ -1,4 +1,5 @@
-from django.urls import include, path
+
+from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
 from .views import (
@@ -11,6 +12,7 @@ from .views import (
     admin_user_status,
     admin_users,
     current_user,
+    admin_dashboard,
 )
 
 router = DefaultRouter()
@@ -32,6 +34,11 @@ urlpatterns = [
         'admin/users/<int:user_id>/status/',
         admin_user_status,
         name='admin-user-status',
+    ),
+    path(
+        'admin/dashboard/',
+        admin_dashboard,
+        name='admin-dashboard',
     ),
     path('', include(router.urls)),
 ]
