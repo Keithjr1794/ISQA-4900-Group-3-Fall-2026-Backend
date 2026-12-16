@@ -94,4 +94,126 @@ class SavedRestaurantViewSet(viewsets.ModelViewSet):
     serializer_class = SavedRestaurantSerializer
     permission_classes = [IsAuthenticated]
 
+    def get_queryset(self):
+        if self.request.user.is_authenticated:
+            return SavedRestaurant.objects.filter(
+                user=self.request.user,
+            ).select_related('restaurant')
+
+        return SavedRestaurant.objects.none()
+
+    def perform_create(self, serializer):
+        restaurant = serializer.validated_data['restaurant']
+
+        if SavedRestaurant.objects.filter(
+            user=self.request.user,
+            restaurant=restaurant,
+        ).exists():
+            raise ValidationError({
+                'restaurant': (
+                    'You already saved this restaurant. '
+                    'Update its status in My Places.'
+                )
+            })
+
+        serializer.save(user=self.request.user)
+
+    def perform_update(self, serializer):
+        restaurant = serializer.validated_data.get(
+            'restaurant',
+            serializer.instance.restaurant,
+        )
+
+        duplicate = SavedRestaurant.objects.filter(
+            user=self.request.user,
+            restaurant=restaurant,
+        ).exclude(pk=serializer.instance.pk).exists()
+
+        if duplicate:
+            raise ValidationError({
+                'restaurant': 'You already saved this restaurant.'
+            })
+
+        serializer.save()
+
+
+# CURRENT LOGGED-IN USER
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def current_user(request):
+    profile = getattr(request.user, 'profile', None)
+
+    return Response({
+        'id': request.user.id,
+        'username': request.user.username,
+        'display_name': profile.display_name if profile else '',
+        'is_staff': request.user.is_staff,
+        'is_superuser': request.user.is_superuser,
+    })
+
+
+# USER REGISTRATION
+
+class RegisterView(generics.CreateAPIView):
+    queryset = User.objects.all()
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    serializer_class = RegisterSerializer
+
+
+# ADMIN DASHBOARD
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def admin_dashboard(request):
+    if not request.user.is_staff:
+        return Response({'detail': 'Admin access required.'}, status=403)
+
+    return Response({
+        'total_restaurants': Restaurant.objects.count(),
+        'total_categories': Category.objects.count(),
+        'total_reviews': Review.objects.count(),
+        'total_users': User.objects.count(),
+    })
+
+
+# ADMIN USER MANAGEMENT
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def admin_users(request):
+    if not request.user.is_staff:
+        return Response({'detail': 'Admin access required.'}, status=403)
+
+    users = User.objects.order_by('username').values(
+        'id',
+        'username',
+        'email',
+        'is_active',
+        'is_staff',
+        'is_superuser',
+    )
+    return Response(list(users))
+
+
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def admin_user_status(request, user_id):
+    if not request.user.is_staff:
+        return Response({'detail': 'Admin access required.'}, status=403)
+
+    is_active = request.data.get('is_active')
+    if not isinstance(is_active, bool):
+        return Response({'is_active': 'Send true or false.'}, status=400)
+
+    updated = User.objects.filter(
+        pk=user_id,
+        is_staff=False,
+        is_superuser=False,
+    ).update(is_active=is_active)
+
+    if not updated:
+        return Response({'detail': 'Regular account not found.'}, status=404)
+
     return Response({'id': user_id, 'is_active': is_active})
